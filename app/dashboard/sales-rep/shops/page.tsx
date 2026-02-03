@@ -32,7 +32,8 @@ interface Shop {
 interface OrderSummary {
   order_id: number
   agent_id: number
-  sales_rep_id?: number
+  shop_id: number
+  sales_rep_id: number
   AgentName: string
   ShopName: string
   SalesRepName: string
@@ -44,6 +45,9 @@ interface OrderSummary {
   TotalOrderValue: number
   OrderDate: string
 }
+
+
+
 
 export default function ShopsPage() {
   const [shops, setShops] = useState<Shop[]>([])
@@ -92,57 +96,57 @@ export default function ShopsPage() {
   }, [searchQuery, shops])
 
   const fetchShops = async () => {
-  const storedUserId = localStorage.getItem("userId")
-  const storedUserName = localStorage.getItem("userName")
+    const storedUserId = localStorage.getItem("userId")
+    const storedUserName = localStorage.getItem("userName")
 
-  if (!storedUserId) {
-    console.error("No user ID found")
-    return
+    if (!storedUserId) {
+      console.error("No user ID found")
+      return
+    }
+
+    const salesRepId = Number.parseInt(storedUserId)
+
+    try {
+      console.log("Fetching shops data for sales rep ID:", salesRepId, "Name:", storedUserName)
+
+      // Use the new endpoint to fetch shops directly by sales rep ID
+      const shopsData = await userAPI.getShopsBySalesRep(salesRepId)
+
+      // Transform the data to match your expected format
+      const shopsArray = shopsData.map((shop: Shop) => ({
+        ...shop,
+        orderCount: 0 // Initialize with 0 orders
+      }))
+
+      // If you still want to include order counts, you can fetch orders separately
+      const allOrdersData: OrderSummary[] = await orderAPI.getSummaries()
+
+      // Count orders per shop
+      const shopOrderCounts = new Map()
+      allOrdersData.forEach(order => {
+        if (order.shop_id) {
+          shopOrderCounts.set(order.shop_id, (shopOrderCounts.get(order.shop_id) || 0) + 1)
+        }
+      })
+
+      // Update order counts
+      shopsArray.forEach((shop: Shop) => {
+        shop.orderCount = shopOrderCounts.get(shop.shop_id) || 0
+      })
+
+      setShops(shopsArray)
+      setFilteredShops(shopsArray)
+
+      console.log("Shops in territory:", shopsArray)
+    } catch (error) {
+      console.error("Error fetching shops data:", error)
+      toast.error("Failed to load shops data", {
+        description: "Please check your connection and try again.",
+      })
+    } finally {
+      setLoading(false)
+    }
   }
-
-  const salesRepId = Number.parseInt(storedUserId)
-
-  try {
-    console.log("Fetching shops data for sales rep ID:", salesRepId, "Name:", storedUserName)
-
-    // Use the new endpoint to fetch shops directly by sales rep ID
-    const shopsData = await userAPI.getShopsBySalesRep(salesRepId)
-    
-    // Transform the data to match your expected format
-    const shopsArray = shopsData.map(shop => ({
-      ...shop,
-      orderCount: 0 // Initialize with 0 orders
-    }))
-    
-    // If you still want to include order counts, you can fetch orders separately
-    const allOrdersData = await orderAPI.getSummaries()
-    
-    // Count orders per shop
-    const shopOrderCounts = new Map()
-    allOrdersData.forEach(order => {
-      if (order.shop_id) {
-        shopOrderCounts.set(order.shop_id, (shopOrderCounts.get(order.shop_id) || 0) + 1)
-      }
-    })
-    
-    // Update order counts
-    shopsArray.forEach(shop => {
-      shop.orderCount = shopOrderCounts.get(shop.shop_id) || 0
-    })
-    
-    setShops(shopsArray)
-    setFilteredShops(shopsArray)
-
-    console.log("Shops in territory:", shopsArray)
-  } catch (error) {
-    console.error("Error fetching shops data:", error)
-    toast.error("Failed to load shops data", {
-      description: "Please check your connection and try again.",
-    })
-  } finally {
-    setLoading(false)
-  }
-}
 
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -151,37 +155,37 @@ export default function ShopsPage() {
   }
 
   // In your ShopsPage component
-const handleSubmit = async (e: React.FormEvent) => {
-  e.preventDefault()
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
 
-  if (!newShop.name.trim()) {
-    toast.error("Shop name is required")
-    return
-  }
-
-  try {
-    // Make sure sales_rep_id is included in the newShop object
-    const response = await userAPI.createShop(newShop)
-    toast.success("Shop created successfully")
-    setNewShop({
-      name: "",
-      address: "",
-      phone_number: "",
-      sales_rep_id: Number(userId) || 0,
-    })
-    setIsDialogOpen(false)
-
-    // Add the new shop to the list
-    const newShopWithId = {
-      ...response,
-      orderCount: 0,
+    if (!newShop.name.trim()) {
+      toast.error("Shop name is required")
+      return
     }
-    setShops((prev) => [...prev, newShopWithId])
-  } catch (error) {
-    console.error("Error creating shop:", error)
-    toast.error("Failed to create shop")
+
+    try {
+      // Make sure sales_rep_id is included in the newShop object
+      const response = await userAPI.createShop(newShop)
+      toast.success("Shop created successfully")
+      setNewShop({
+        name: "",
+        address: "",
+        phone_number: "",
+        sales_rep_id: Number(userId) || 0,
+      })
+      setIsDialogOpen(false)
+
+      // Add the new shop to the list
+      const newShopWithId = {
+        ...response,
+        orderCount: 0,
+      }
+      setShops((prev) => [...prev, newShopWithId])
+    } catch (error) {
+      console.error("Error creating shop:", error)
+      toast.error("Failed to create shop")
+    }
   }
-}
 
 
   return (

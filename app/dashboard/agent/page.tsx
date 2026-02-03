@@ -37,12 +37,12 @@ export default function AgentDashboard() {
   const [orders, setOrders] = useState<OrderSummary[]>([])
   const [lowInventory, setLowInventory] = useState<LowInventoryProduct[]>([])
   const [loading, setLoading] = useState(true)
-  const [userId, setUserId] = useState<string | null>(null)
+
 
   useEffect(() => {
     // Get the logged-in user ID
     const storedUserId = localStorage.getItem("userId")
-    setUserId(storedUserId)
+
 
     const fetchData = async () => {
       if (!storedUserId) {
@@ -186,15 +186,14 @@ export default function AgentDashboard() {
                               <td className="p-4 align-middle">{new Date(order.OrderDate).toLocaleDateString()}</td>
                               <td className="p-4 align-middle">
                                 <span
-                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                    order.status === "Delivered"
+                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${order.status === "Delivered"
                                       ? "bg-green-100 text-green-800"
                                       : order.status === "Shipped"
                                         ? "bg-blue-100 text-blue-800"
                                         : order.status === "Processing"
                                           ? "bg-yellow-100 text-yellow-800"
                                           : "bg-red-100 text-red-800"
-                                  }`}
+                                    }`}
                                 >
                                   {order.status}
                                 </span>
@@ -245,9 +244,8 @@ export default function AgentDashboard() {
                               <td className="p-4 align-middle">{item.quantity}</td>
                               <td className="p-4 align-middle">
                                 <span
-                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                    item.quantity <= 50 ? "bg-red-100 text-red-800" : "bg-yellow-100 text-yellow-800"
-                                  }`}
+                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${item.quantity <= 50 ? "bg-red-100 text-red-800" : "bg-yellow-100 text-yellow-800"
+                                    }`}
                                 >
                                   {item.quantity <= 50 ? "Critical" : "Low"}
                                 </span>

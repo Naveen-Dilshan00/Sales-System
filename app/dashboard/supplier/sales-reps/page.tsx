@@ -90,7 +90,7 @@ export default function SalesRepsPage() {
     }
 
     try {
-      const response = await userAPI.createSalesRep(newSalesRep)
+      await userAPI.createSalesRep(newSalesRep)
       toast.success("Sales representative created successfully")
       setNewSalesRep({
         name: "",

@@ -25,15 +25,7 @@ import {
 } from "recharts"
 
 // Update interface to match the actual API response
-interface ProductSalesAnalysis {
-  product_id: number
-  ProductName: string
-  SupplierName: string
-  TotalQuantitySold: number
-  TotalRevenue: number
-  NumberOfOrders: number
-  NumberOfShops: number
-}
+
 
 interface OrderSummary {
   order_id: number
@@ -81,11 +73,11 @@ const COLORS = ["#0088FE", "#00C49F", "#FFBB28", "#FF8042", "#8884d8", "#82ca9d"
 export default function SupplierDashboard() {
   const [products, setProducts] = useState<Product[]>([])
   const [orders, setOrders] = useState<OrderSummary[]>([])
-  const [priceHistory, setPriceHistory] = useState<PriceHistory[]>([])
+
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [supplierName, setSupplierName] = useState<string>("Global Goods Inc.")
-  const [activeTab, setActiveTab] = useState("overview")
+
   const [selectedProductId, setSelectedProductId] = useState<string>("all")
   const [priceHistoryData, setPriceHistoryData] = useState<PriceHistoryPoint[]>([])
 
@@ -114,7 +106,7 @@ export default function SupplierDashboard() {
         // Set all products, orders, and price history
         setProducts(allProducts)
         setOrders(allOrders)
-        setPriceHistory(allPriceHistory)
+
 
         // Process price history data
         const processedData = preparePriceHistoryData(allPriceHistory, allProducts)
@@ -196,15 +188,7 @@ export default function SupplierDashboard() {
     }
   }
 
-  // Format date for display
-  const formatDate = (dateString: string): string => {
-    try {
-      return new Date(dateString).toLocaleDateString()
-    } catch (error) {
-      console.error("Error formatting date:", error)
-      return dateString
-    }
-  }
+
 
   // Prepare data for revenue chart
   const revenueChartData = productAnalysis.map((product) => ({
@@ -236,10 +220,10 @@ export default function SupplierDashboard() {
         productsData.length > 0
           ? productsData
           : [
-              { product_id: 1, name: "Premium Coffee Beans", price: 12.99, supplier_id: 1, description: "" },
-              { product_id: 2, name: "Organic Green Tea", price: 8.5, supplier_id: 1, description: "" },
-              { product_id: 3, name: "Artisanal Chocolate Bar", price: 4.99, supplier_id: 1, description: "" },
-            ]
+            { product_id: 1, name: "Premium Coffee Beans", price: 12.99, supplier_id: 1, description: "" },
+            { product_id: 2, name: "Organic Green Tea", price: 8.5, supplier_id: 1, description: "" },
+            { product_id: 3, name: "Artisanal Chocolate Bar", price: 4.99, supplier_id: 1, description: "" },
+          ]
 
       const today = new Date()
 
@@ -252,7 +236,7 @@ export default function SupplierDashboard() {
           const date = new Date(today)
           date.setMonth(date.getMonth() - i)
 
-          const oldPrice = price
+          // const oldPrice = price
           // Random price change between -2 and +5
           price = price + (Math.random() * 7 - 2)
           price = Math.max(5, Math.round(price * 100) / 100) // Ensure price doesn't go below 5
@@ -408,7 +392,7 @@ export default function SupplierDashboard() {
             </div>
           </div>
 
-          <Tabs defaultValue="overview" className="w-full" onValueChange={setActiveTab}>
+          <Tabs defaultValue="overview" className="w-full">
             <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="revenue">Revenue</TabsTrigger>
@@ -629,8 +613,8 @@ export default function SupplierDashboard() {
                           }
                           stroke={
                             COLORS[
-                              demoProducts.findIndex((p) => p.product_id.toString() === selectedProductId) %
-                                COLORS.length
+                            demoProducts.findIndex((p) => p.product_id.toString() === selectedProductId) %
+                            COLORS.length
                             ]
                           }
                           activeDot={{ r: 8 }}
@@ -714,7 +698,7 @@ export default function SupplierDashboard() {
             <span className="block sm:inline">{error}</span>
           </div>
         ) : (
-          <Tabs defaultValue="overview" className="w-full" onValueChange={setActiveTab}>
+          <Tabs defaultValue="overview" className="w-full">
             <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="revenue">Revenue</TabsTrigger>

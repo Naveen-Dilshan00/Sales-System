@@ -100,7 +100,7 @@ export default function AgentsPage() {
     }
 
     try {
-      const response = await userAPI.createAgent(newAgent)
+      await userAPI.createAgent(newAgent)
       toast.success("Agent created successfully")
       setNewAgent({
         name: "",

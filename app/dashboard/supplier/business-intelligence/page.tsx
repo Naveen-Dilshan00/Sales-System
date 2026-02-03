@@ -34,24 +34,39 @@ interface SalesForecast {
   confidenceLevel: number
 }
 
+interface Product {
+  product_id: number
+  name: string
+  supplier_name?: string
+  description?: string
+  price?: number
+}
+
+interface Shop {
+  shop_id: number
+  name: string
+}
+
 interface ProductAssociation {
   association_id: number
-  Product1: string
-  Product2: string
+  product1: string
+  product2: string
   support: number
   confidence: number
   lift: number
   relationship: string
+  Product1?: string
+  Product2?: string
 }
 
 interface CustomerSegment {
   segment_id: number
-  ShopName: string
-  recency_score: number
-  frequency_score: number
-  monetary_score: number
-  rfm_score: number
-  segment_name: string
+  shopName: string
+  recencyScore: number
+  frequencyScore: number
+  monetaryScore: number
+  rfmScore: number
+  segmentName: string
 }
 
 interface ProductRecommendation {
@@ -69,8 +84,8 @@ export default function BusinessIntelligenceDashboard() {
   const [activeTab, setActiveTab] = useState("forecasting")
   const [selectedProduct, setSelectedProduct] = useState<string>("")
   const [selectedShop, setSelectedShop] = useState<string>("")
-  const [products, setProducts] = useState<any[]>([])
-  const [shops, setShops] = useState<any[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+  const [shops, setShops] = useState<Shop[]>([])
   const [salesForecasts, setSalesForecasts] = useState<SalesForecast[]>([])
   const [productAssociations, setProductAssociations] = useState<ProductAssociation[]>([])
   const [customerSegments, setCustomerSegments] = useState<CustomerSegment[]>([])
@@ -138,6 +153,7 @@ export default function BusinessIntelligenceDashboard() {
     if (selectedProduct && activeTab === "forecasting") {
       fetchSalesForecasts(Number.parseInt(selectedProduct))
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProduct, activeTab])
 
   // Fetch product associations when tab changes to associations
@@ -166,46 +182,47 @@ export default function BusinessIntelligenceDashboard() {
     if (selectedProduct && activeTab === "forecasting") {
       fetchSalesForecasts(Number.parseInt(selectedProduct))
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProduct, selectedInterval, selectedMinutes, activeTab])
 
   const fetchSalesForecasts = async (productId: number) => {
-  try {
-    setLoading((prev) => ({ ...prev, forecasts: true }))
+    try {
+      setLoading((prev) => ({ ...prev, forecasts: true }))
 
-    let intervalParam = ''
-    if (selectedInterval === 'minute') {
-      intervalParam = `?interval=minute&minutes=${selectedMinutes}`
-    } else {
-      intervalParam = `?interval=month`
+      let intervalParam = ''
+      if (selectedInterval === 'minute') {
+        intervalParam = `?interval=minute&minutes=${selectedMinutes}`
+      } else {
+        intervalParam = `?interval=month`
+      }
+
+      console.log(`Fetching forecast with interval: ${intervalParam}`)
+
+      const response = await businessIntelligenceAPI.getSalesForecast(productId, intervalParam)
+
+      if (!response || !Array.isArray(response)) {
+        console.warn("Invalid response format:", response)
+        setSalesForecasts([])
+        return
+      }
+
+      const transformedForecasts = response.map(forecast => ({
+        productName: products.find(p => p.product_id === forecast.product_id)?.name || "Unknown Product",
+        forecastDate: forecast.forecast_date,
+        predictedQuantity: forecast.forecasted_quantity,
+        confidenceLevel: forecast.confidence_level / 100
+      }))
+
+      console.log("Transformed forecasts:", transformedForecasts)
+      setSalesForecasts(transformedForecasts)
+    } catch (err) {
+      console.error("Error fetching sales forecasts:", err)
+      toast.error("Failed to load sales forecasts")
+      setSalesForecasts([]) // Set empty array on error
+    } finally {
+      setLoading((prev) => ({ ...prev, forecasts: false }))
     }
-    
-    console.log(`Fetching forecast with interval: ${intervalParam}`)
-    
-    const response = await businessIntelligenceAPI.getSalesForecast(productId, intervalParam)
-    
-    if (!response || !Array.isArray(response)) {
-      console.warn("Invalid response format:", response)
-      setSalesForecasts([])
-      return
-    }
-    
-    const transformedForecasts = response.map(forecast => ({
-      productName: products.find(p => p.product_id === forecast.product_id)?.name || "Unknown Product",
-      forecastDate: forecast.forecast_date,
-      predictedQuantity: forecast.forecasted_quantity,
-      confidenceLevel: forecast.confidence_level / 100
-    }))
-    
-    console.log("Transformed forecasts:", transformedForecasts)
-    setSalesForecasts(transformedForecasts)
-  } catch (err) {
-    console.error("Error fetching sales forecasts:", err)
-    toast.error("Failed to load sales forecasts")
-    setSalesForecasts([]) // Set empty array on error
-  } finally {
-    setLoading((prev) => ({ ...prev, forecasts: false }))
   }
-}
 
 
   const fetchProductAssociations = async () => {
@@ -213,14 +230,14 @@ export default function BusinessIntelligenceDashboard() {
       setLoading((prev) => ({ ...prev, associations: true }))
 
       const response = await businessIntelligenceAPI.getProductAssociations()
-      
-      const transformedAssociations = response.map((association: { Product1: any; Product2: any; Relationship: any }) => ({
+
+      const transformedAssociations = response.map((association: { Product1: string; Product2: string; Relationship: string }) => ({
         ...association,
         product1: association.Product1,
         product2: association.Product2,
         relationship: association.Relationship
       }))
-      
+
       setProductAssociations(transformedAssociations)
     } catch (err) {
       console.error("Error fetching product associations:", err)
@@ -235,8 +252,8 @@ export default function BusinessIntelligenceDashboard() {
       setLoading((prev) => ({ ...prev, segments: true }))
 
       const response = await businessIntelligenceAPI.getCustomerSegments()
-      
-      const transformedSegments = response.map((segment: { segment_id: any; ShopName: any; recency_score: any; frequency_score: any; monetary_score: any; rfm_score: any; segment_name: any }) => ({
+
+      const transformedSegments = response.map((segment: { segment_id: number; ShopName: string; recency_score: number; frequency_score: number; monetary_score: number; rfm_score: number; segment_name: string }) => ({
         segment_id: segment.segment_id,
         shopName: segment.ShopName,
         recencyScore: segment.recency_score,
@@ -245,7 +262,7 @@ export default function BusinessIntelligenceDashboard() {
         rfmScore: segment.rfm_score,
         segmentName: segment.segment_name
       }))
-      
+
       setCustomerSegments(transformedSegments)
     } catch (err) {
       console.error("Error fetching customer segments:", err)
@@ -319,8 +336,8 @@ export default function BusinessIntelligenceDashboard() {
 
       associations.push({
         association_id: i + 1,
-        Product1: Product1.name,
-        Product2: Product2.name,
+        product1: Product1.name,
+        product2: Product2.name,
         support,
         confidence,
         lift,
@@ -403,11 +420,11 @@ export default function BusinessIntelligenceDashboard() {
 
   const generateDemoProductRecommendations = () => {
     const recommendations = []
-    
+
     if (!shops || !Array.isArray(shops) || shops.length === 0) {
       return []
     }
-    
+
     const shopName = shops?.find(s => s.shop_id.toString() === selectedShop)?.name || "Unknown Shop"
 
     const numRecommendations = 5 + Math.floor(Math.random() * 6)
@@ -572,42 +589,42 @@ export default function BusinessIntelligenceDashboard() {
                       >
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis
-  dataKey="forecastDate"
-  angle={-45}
-  textAnchor="end"
-  height={70}
-  tickFormatter={(dateStr) => {
-    const date = new Date(dateStr);
-    if (selectedInterval === 'minute') {
-      return date.toLocaleTimeString(undefined, { 
-        hour: '2-digit', 
-        minute: '2-digit' 
-      });
-    } else {
-      return date.toLocaleDateString(undefined, { 
-        month: "short", 
-        year: "2-digit" 
-      });
-    }
-  }}
-/>
+                          dataKey="forecastDate"
+                          angle={-45}
+                          textAnchor="end"
+                          height={70}
+                          tickFormatter={(dateStr) => {
+                            const date = new Date(dateStr);
+                            if (selectedInterval === 'minute') {
+                              return date.toLocaleTimeString(undefined, {
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              });
+                            } else {
+                              return date.toLocaleDateString(undefined, {
+                                month: "short",
+                                year: "2-digit"
+                              });
+                            }
+                          }}
+                        />
 
                         <YAxis />
                         <Tooltip
-  formatter={(value) => [`${value} units`, "Predicted Quantity"]}
-  labelFormatter={(dateStr) => {
-    const date = new Date(dateStr);
-    if (selectedInterval === 'minute') {
-      return date.toLocaleString();
-    } else {
-      return date.toLocaleDateString(undefined, { 
-        month: "long", 
-        day: "numeric", 
-        year: "numeric" 
-      });
-    }
-  }}
-/>
+                          formatter={(value) => [`${value} units`, "Predicted Quantity"]}
+                          labelFormatter={(dateStr) => {
+                            const date = new Date(dateStr);
+                            if (selectedInterval === 'minute') {
+                              return date.toLocaleString();
+                            } else {
+                              return date.toLocaleDateString(undefined, {
+                                month: "long",
+                                day: "numeric",
+                                year: "numeric"
+                              });
+                            }
+                          }}
+                        />
 
                         <Legend />
                         <Line
@@ -654,7 +671,7 @@ export default function BusinessIntelligenceDashboard() {
                         />
                         <YAxis domain={[0, 1]} tickFormatter={(value) => `${(value * 100).toFixed(0)}%`} />
                         <Tooltip
-                          formatter={(value) => [`${(value * 100).toFixed(1)}%`, "Confidence Level"]}
+                          formatter={(value) => [`${(Number(value) * 100).toFixed(1)}%`, "Confidence Level"]}
                           labelFormatter={(dateStr) => {
                             const date = new Date(dateStr);
                             return date.toLocaleDateString();
@@ -708,9 +725,9 @@ export default function BusinessIntelligenceDashboard() {
                         <Tooltip
                           formatter={(value, name) => {
                             if (name === "Support" || name === "Confidence") {
-                              return [`${(value * 100).toFixed(1)}%`, name]
+                              return [`${(Number(value) * 100).toFixed(1)}%`, name]
                             }
-                            return [value.toFixed(2), name]
+                            return [Number(value).toFixed(2), name]
                           }}
                           content={({ active, payload }) => {
                             if (active && payload && payload.length) {
@@ -769,13 +786,12 @@ export default function BusinessIntelligenceDashboard() {
                                 <td className="p-4 align-middle">{association.lift.toFixed(2)}</td>
                                 <td className="p-4 align-middle">
                                   <span
-                                    className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                      association.relationship === "Complementary"
-                                        ? "bg-green-100 text-green-800"
-                                        : association.relationship === "Substitute"
-                                          ? "bg-red-100 text-red-800"
-                                          : "bg-gray-100 text-gray-800"
-                                    }`}
+                                    className={`px-2 py-1 rounded-full text-xs font-medium ${association.relationship === "Complementary"
+                                      ? "bg-green-100 text-green-800"
+                                      : association.relationship === "Substitute"
+                                        ? "bg-red-100 text-red-800"
+                                        : "bg-gray-100 text-gray-800"
+                                      }`}
                                   >
                                     {association.relationship}
                                   </span>
@@ -874,7 +890,7 @@ export default function BusinessIntelligenceDashboard() {
                               acc[segment.segmentName].count += 1
                               return acc
                             },
-                            {} as Record<string, any>,
+                            {} as Record<string, { name: string; recency: number; frequency: number; monetary: number; count: number }>,
                           ),
                         )
                           .map(([name, data]) => ({
@@ -999,8 +1015,8 @@ export default function BusinessIntelligenceDashboard() {
                       >
                         <CartesianGrid strokeDasharray="3 3" />
                         <XAxis dataKey="name" angle={-45} textAnchor="end" height={70} />
-                        <YAxis domain={[0, 1]} tickFormatter={(value) => `${(value * 100).toFixed(0)}%`} />
-                        <Tooltip formatter={(value) => [`${(value * 100).toFixed(1)}%`, "Relevance Score"]} />
+                        <YAxis domain={[0, 1]} tickFormatter={(value) => `${(Number(value) * 100).toFixed(0)}%`} />
+                        <Tooltip formatter={(value) => [`${(Number(value) * 100).toFixed(1)}%`, "Relevance Score"]} />
                         <Legend />
                         <Bar dataKey="score" name="Relevance Score" fill="#8884d8" />
                       </BarChart>

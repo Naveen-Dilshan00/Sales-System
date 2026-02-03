@@ -71,7 +71,7 @@ export default function ShopsPage() {
         // Extract unique shops from filtered orders
         const uniqueShops = new Map<string, Shop>()
 
-        filteredOrders.forEach((order) => {
+        filteredOrders.forEach((order: OrderSummary) => {
           if (order.ShopName) {
             if (!uniqueShops.has(order.ShopName)) {
               uniqueShops.set(order.ShopName, {

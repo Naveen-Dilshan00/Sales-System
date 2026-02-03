@@ -23,7 +23,7 @@ import { orderAPI, agentAPI, productAPI, userAPI } from "@/lib/api"
 interface OrderSummary {
   order_id: number
   agent_id: number
-  sales_rep_id?: number
+  sales_rep_id: number
   AgentName: string
   ShopName: string
   SalesRepName: string
@@ -80,65 +80,65 @@ export default function OrdersPage() {
     }[]
   >([{ productId: "", quantity: "1", price: "" }])
   const [paymentMethod, setPaymentMethod] = useState("Credit Card")
-  const [paymentAmount, setPaymentAmount] = useState("")
+
   const [isCreatingOrder, setIsCreatingOrder] = useState(false)
 
   useEffect(() => {
-  // Get the logged-in user ID and name
-  const storedUserId = localStorage.getItem("userId")
-  const storedUserName = localStorage.getItem("userName")
-  setUserId(storedUserId)
-  setUserName(storedUserName)
+    // Get the logged-in user ID and name
+    const storedUserId = localStorage.getItem("userId")
+    const storedUserName = localStorage.getItem("userName")
+    setUserId(storedUserId)
+    setUserName(storedUserName)
 
-  const fetchData = async () => {
-    if (!storedUserId) {
-      console.error("No user ID found")
-      return
+    const fetchData = async () => {
+      if (!storedUserId) {
+        console.error("No user ID found")
+        return
+      }
+
+      const salesRepId = Number.parseInt(storedUserId)
+
+      try {
+        console.log("Fetching data for sales rep ID:", salesRepId, "Name:", storedUserName)
+
+        // Fetch all required data in parallel - now using getShopsBySalesRep
+        const [allOrdersData, agentsData, productsData, shopsData] = await Promise.all([
+          orderAPI.getSummaries() as Promise<OrderSummary[]>,
+          agentAPI.getAll(),
+          productAPI.getAll(),
+          userAPI.getShopsBySalesRep(salesRepId)
+        ]);
+
+        console.log("All orders data:", allOrdersData)
+        console.log("Agents data:", agentsData)
+        console.log("Products data:", productsData)
+        console.log("Shops data:", shopsData)
+
+        // Filter orders for this sales rep
+        const filteredOrders = allOrdersData.filter(
+          (order) =>
+            order.sales_rep_id === salesRepId || (storedUserName && order.SalesRepName === storedUserName),
+        )
+
+        console.log("Filtered orders for sales rep:", filteredOrders)
+        setOrders(filteredOrders)
+        setAgents(agentsData)
+        setProducts(productsData)
+
+        // Use shops directly from the API instead of extracting from orders
+        setShops(shopsData)
+      } catch (error) {
+        console.error("Error fetching data:", error)
+        toast.error("Failed to load data", {
+          description: "Please check your connection and try again.",
+        })
+      } finally {
+        setLoading(false)
+      }
     }
 
-    const salesRepId = Number.parseInt(storedUserId)
-
-    try {
-      console.log("Fetching data for sales rep ID:", salesRepId, "Name:", storedUserName)
-
-      // Fetch all required data in parallel - now using getShopsBySalesRep
-      const [allOrdersData, agentsData, productsData, shopsData] = await Promise.all([
-        orderAPI.getSummaries(),
-        agentAPI.getAll(),
-        productAPI.getAll(),
-        userAPI.getShopsBySalesRep(salesRepId)
-      ]);
-
-      console.log("All orders data:", allOrdersData)
-      console.log("Agents data:", agentsData)
-      console.log("Products data:", productsData)
-      console.log("Shops data:", shopsData)
-
-      // Filter orders for this sales rep
-      const filteredOrders = allOrdersData.filter(
-        (order) =>
-          order.sales_rep_id === salesRepId || (storedUserName && order.SalesRepName === storedUserName),
-      )
-
-      console.log("Filtered orders for sales rep:", filteredOrders)
-      setOrders(filteredOrders)
-      setAgents(agentsData)
-      setProducts(productsData)
-      
-      // Use shops directly from the API instead of extracting from orders
-      setShops(shopsData)
-    } catch (error) {
-      console.error("Error fetching data:", error)
-      toast.error("Failed to load data", {
-        description: "Please check your connection and try again.",
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  fetchData()
-}, [])
+    fetchData()
+  }, [])
 
 
   const addProductRow = () => {
@@ -236,7 +236,7 @@ export default function OrdersPage() {
     setSelectedAgent("")
     setSelectedProducts([{ productId: "", quantity: "1", price: "" }])
     setPaymentMethod("Credit Card")
-    setPaymentAmount("")
+
   }
 
   return (
@@ -263,20 +263,20 @@ export default function OrdersPage() {
               <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-  <Label htmlFor="shop">Shop</Label>
-  <Select value={selectedShop} onValueChange={setSelectedShop}>
-    <SelectTrigger id="shop">
-      <SelectValue placeholder="Select shop" />
-    </SelectTrigger>
-    <SelectContent>
-      {shops.map((shop) => (
-        <SelectItem key={shop.shop_id} value={shop.shop_id.toString()}>
-          {shop.name}
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-</div>
+                    <Label htmlFor="shop">Shop</Label>
+                    <Select value={selectedShop} onValueChange={setSelectedShop}>
+                      <SelectTrigger id="shop">
+                        <SelectValue placeholder="Select shop" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {shops.map((shop) => (
+                          <SelectItem key={shop.shop_id} value={shop.shop_id.toString()}>
+                            {shop.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
 
                   <div className="space-y-2">
@@ -451,15 +451,14 @@ export default function OrdersPage() {
                           <td className="p-4 align-middle">{new Date(order.OrderDate).toLocaleDateString()}</td>
                           <td className="p-4 align-middle">
                             <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                order.status === "Delivered"
-                                  ? "bg-green-100 text-green-800"
-                                  : order.status === "Shipped"
-                                    ? "bg-blue-100 text-blue-800"
-                                    : order.status === "Processing"
-                                      ? "bg-yellow-100 text-yellow-800"
-                                      : "bg-red-100 text-red-800"
-                              }`}
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${order.status === "Delivered"
+                                ? "bg-green-100 text-green-800"
+                                : order.status === "Shipped"
+                                  ? "bg-blue-100 text-blue-800"
+                                  : order.status === "Processing"
+                                    ? "bg-yellow-100 text-yellow-800"
+                                    : "bg-red-100 text-red-800"
+                                }`}
                             >
                               {order.status}
                             </span>

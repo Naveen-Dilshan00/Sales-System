@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -19,9 +19,10 @@ interface User {
   name: string
 }
 
-export default function LoginPage({ params }: { params: { role: string } }) {
+export default function LoginPage() {
+  const params = useParams()
   // Safely access the role parameter
-  const role = params?.role || ""
+  const role = (params?.role as string) || ""
   const router = useRouter()
   const [userId, setUserId] = useState("")
   const [users, setUsers] = useState<User[]>([])
@@ -144,7 +145,7 @@ export default function LoginPage({ params }: { params: { role: string } }) {
             </div>
           </div>
         </header>
-        
+
         <main className="flex-grow flex items-center justify-center py-12">
           <Card className="w-full max-w-md border border-gray-200 shadow-md">
             <CardHeader className="border-l-4 border-red-500">
@@ -181,7 +182,7 @@ export default function LoginPage({ params }: { params: { role: string } }) {
           </div>
         </div>
       </header>
-      
+
       <main className="flex-grow flex items-center justify-center py-12">
         <Card className="w-full max-w-md border border-gray-200 shadow-md hover:shadow-xl transition-all duration-300">
           <div className="absolute top-0 right-0 p-4">
@@ -217,24 +218,24 @@ export default function LoginPage({ params }: { params: { role: string } }) {
                           </SelectItem>
                         )
                       })} */}
-                      {role === "supplier" 
+                      {role === "supplier"
                         ? users
-                            .filter(user => user.supplier_id === 1)
-                            .map(user => (
-                              <SelectItem key={user.supplier_id} value={user.supplier_id?.toString() || ""}>
-                                {user.name}
-                              </SelectItem>
-                            ))
+                          .filter(user => user.supplier_id === 1)
+                          .map(user => (
+                            <SelectItem key={user.supplier_id} value={user.supplier_id?.toString() || ""}>
+                              {user.name}
+                            </SelectItem>
+                          ))
                         : users.map((user) => {
-                            const id =
-                              role === "agent" ? user.agent_id : role === "sales-rep" ? user.sales_rep_id : user.supplier_id
-                            
-                            return (
-                              <SelectItem key={id} value={id?.toString() || ""}>
-                                {user.name}
-                              </SelectItem>
-                            )
-                          })
+                          const id =
+                            role === "agent" ? user.agent_id : role === "sales-rep" ? user.sales_rep_id : user.supplier_id
+
+                          return (
+                            <SelectItem key={id} value={id?.toString() || ""}>
+                              {user.name}
+                            </SelectItem>
+                          )
+                        })
                       }
                     </SelectContent>
                   </Select>
@@ -245,7 +246,7 @@ export default function LoginPage({ params }: { params: { role: string } }) {
                   <Input id="password" type="password" value="password" readOnly className="border-gray-300" />
                   <p className="text-xs text-gray-500">(Using hardcoded password for demo purposes)</p>
                 </div>
-                
+
                 <div className="mt-4 flex items-center space-x-2">
                   <div className={`h-2 w-2 rounded-full ${borderColor}`}></div>
                   <span className="text-sm text-gray-700">Secure role-based access</span>
@@ -258,9 +259,9 @@ export default function LoginPage({ params }: { params: { role: string } }) {
             )}
           </CardContent>
           <CardFooter className="pt-4 pb-8">
-            <Button 
-              className={`w-full ${buttonColor} text-white`} 
-              onClick={handleLogin} 
+            <Button
+              className={`w-full ${buttonColor} text-white`}
+              onClick={handleLogin}
               disabled={loading}
             >
               Login as {roleTitle}
@@ -268,7 +269,7 @@ export default function LoginPage({ params }: { params: { role: string } }) {
           </CardFooter>
         </Card>
       </main>
-      
+
       {/* Simple footer to match homepage style */}
       <footer className="bg-gray-900 text-white py-4">
         <div className="container mx-auto px-4">

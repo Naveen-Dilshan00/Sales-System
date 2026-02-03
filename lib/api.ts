@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // Base API URL - Make sure this points to your Express server
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
 
@@ -22,7 +23,7 @@ async function fetchAPI(endpoint: string, options: RequestInit = {}) {
       try {
         const errorData = await response.json()
         errorMessage = errorData.error || `API error: ${response.status}`
-      } catch (e) {
+      } catch {
         errorMessage = `API error: ${response.status}`
       }
 
@@ -89,7 +90,7 @@ export const agentAPI = {
 export const inventoryAPI = {
   getAll: () => fetchAPI("/inventory").catch(() => []),
   getByAgent: (agentId: number) => fetchAPI(`/inventory/agent/${agentId}`).catch(() => []),
-  getLowInventory: (threshold: number, agentId?: number) => {
+  getLowInventory: (threshold: number) => {
     // Check if the server supports the agentId query parameter
     // If not, you might need to filter on the client side
     const endpoint = `/inventory/low/${threshold}`
@@ -105,7 +106,7 @@ export const inventoryAPI = {
 
 // Order API functions
 export const orderAPI = {
-  getSummaries: (agentId?: number, salesRepId?: number) => {
+  getSummaries: () => {
     // Use a simple endpoint without query parameters if they're causing issues
     const endpoint = "/orders/summary"
     console.log(`Calling order summary endpoint: ${endpoint}`)
@@ -162,20 +163,20 @@ export const businessIntelligenceAPI = {
   // Products and Shops
   getProducts: () => fetchAPI("/products").catch(() => []),
   getShops: () => fetchAPI("/users/shops").catch(() => []),
-  
+
 
   // Sales Forecasting
   // Update the getSalesForecast function in your API client
-// getSalesForecast: (productId :number, intervalParam = '') => 
-//   fetchAPI(`/bi/sales-forecast/${productId}${intervalParam}`).catch(() => []),
+  // getSalesForecast: (productId :number, intervalParam = '') => 
+  //   fetchAPI(`/bi/sales-forecast/${productId}${intervalParam}`).catch(() => []),
 
   generateSalesForecast: (productId: number) =>
     fetchAPI(`/bi/generate-sales-forecast/${productId}`, {
       method: "POST",
     }),
 
-    // Sales Forecasting with interval parameter
-  getSalesForecast: (productId: number, intervalParam = '') => 
+  // Sales Forecasting with interval parameter
+  getSalesForecast: (productId: number, intervalParam = '') =>
     fetchAPI(`/bi/sales-forecast/${productId}${intervalParam}`).catch(() => []),
 
   // Market Basket Analysis
@@ -185,7 +186,7 @@ export const businessIntelligenceAPI = {
       method: "POST",
       body: JSON.stringify({ minSupport, minConfidence }),
     }),
-  
+
 
   // Customer Segmentation
   getCustomerSegments: () => fetchAPI("/bi/customer-segments").catch(() => []),

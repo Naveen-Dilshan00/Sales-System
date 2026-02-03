@@ -72,6 +72,9 @@ export interface OrderItem {
 
 export interface OrderSummary {
   order_id: number
+  agent_id: number
+  shop_id: number
+  sales_rep_id: number
   agent_name: string
   shop_name: string
   sales_rep_name: string
@@ -414,6 +417,9 @@ export const db = {
 
         results.push({
           order_id: order.order_id,
+          agent_id: order.agent_id,
+          shop_id: order.shop_id,
+          sales_rep_id: order.sales_rep_id,
           agent_name: agent.name,
           shop_name: shop.name,
           sales_rep_name: salesRep.name,
@@ -475,7 +481,7 @@ export const db = {
       }
     }
 
-    for (const [_, data] of productMap) {
+    for (const data of productMap.values()) {
       results.push({
         product_id: data.product_id,
         product_name: data.product_name,
@@ -590,7 +596,7 @@ export const db = {
       }
 
       return { orderId }
-    } catch (error) {
+    } catch {
       return { error: "An error occurred while processing the order" }
     }
   },

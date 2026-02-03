@@ -79,7 +79,7 @@ export default function OrdersPage() {
     }[]
   >([{ productId: "", quantity: "1", price: "" }])
   const [paymentMethod, setPaymentMethod] = useState("Credit Card")
-  const [paymentAmount, setPaymentAmount] = useState("")
+
   const [isCreatingOrder, setIsCreatingOrder] = useState(false)
 
   useEffect(() => {
@@ -119,7 +119,7 @@ export default function OrdersPage() {
         const uniqueShops = new Map()
         const uniqueSalesReps = new Map()
 
-        filteredOrders.forEach((order) => {
+        filteredOrders.forEach((order: OrderSummary) => {
           // Extract shop info
           if (order.ShopName && !uniqueShops.has(order.ShopName)) {
             uniqueShops.set(order.ShopName, {
@@ -252,7 +252,7 @@ export default function OrdersPage() {
     setSelectedSalesRep("")
     setSelectedProducts([{ productId: "", quantity: "1", price: "" }])
     setPaymentMethod("Credit Card")
-    setPaymentAmount("")
+
   }
 
   return (
@@ -466,15 +466,14 @@ export default function OrdersPage() {
                           <td className="p-4 align-middle">{new Date(order.OrderDate).toLocaleDateString()}</td>
                           <td className="p-4 align-middle">
                             <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                                order.status === "Delivered"
-                                  ? "bg-green-100 text-green-800"
-                                  : order.status === "Shipped"
-                                    ? "bg-blue-100 text-blue-800"
-                                    : order.status === "Processing"
-                                      ? "bg-yellow-100 text-yellow-800"
-                                      : "bg-red-100 text-red-800"
-                              }`}
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${order.status === "Delivered"
+                                ? "bg-green-100 text-green-800"
+                                : order.status === "Shipped"
+                                  ? "bg-blue-100 text-blue-800"
+                                  : order.status === "Processing"
+                                    ? "bg-yellow-100 text-yellow-800"
+                                    : "bg-red-100 text-red-800"
+                                }`}
                             >
                               {order.status}
                             </span>
