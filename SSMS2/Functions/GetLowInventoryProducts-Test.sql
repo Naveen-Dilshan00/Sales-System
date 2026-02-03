@@ -1,0 +1,1 @@
+SELECT * FROM dbo.fn_GetLowInventoryProducts(100);
